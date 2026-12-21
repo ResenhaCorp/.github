@@ -1,0 +1,48 @@
+name: Promoção
+
+on:
+  workflow_call:
+    inputs:
+      projeto:
+        type: number
+        default: 4
+      de:
+        type: string
+        default: Na develop
+      para:
+        type: string
+        default: Feito
+    secrets:
+      PROJETO_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  cards:
+    name: Mover cards para Feito
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Mover os cards do repositório
+        env:
+          GH_TOKEN: ${{ secrets.PROJETO_TOKEN }}
+          DONO: ${{ github.repository_owner }}
+          REPO: ${{ github.repository }}
+          PROJETO: ${{ inputs.projeto }}
+          DE: ${{ inputs.de }}
+          PARA: ${{ inputs.para }}
+        run: |
+          projeto_id=$(gh project view "$PROJETO" --owner "$DONO" --format json --jq .id)
+          campo=$(gh project field-list "$PROJETO" --owner "$DONO" --format json --jq '.fields[] | select(.name == "Status")')
+          campo_id=$(jq -r .id <<< "$campo")
+          opcao_id=$(jq -r --arg para "$PARA" '.options[] | select(.name == $para) | .id' <<< "$campo")
+          itens=$(gh project item-list "$PROJETO" --owner "$DONO" --format json --limit 1000 \
+            | jq -r --arg de "$DE" --arg repo "$REPO" '.items[] | select((.status // .Status) == $de and .content.repository == $repo) | .id')
+          total=0
+          for item in $itens; do
+            gh project item-edit --id "$item" --project-id "$projeto_id" --field-id "$campo_id" --single-select-option-id "$opcao_id" > /dev/null
+            total=$((total + 1))
+          done
+          echo "::notice::$total card(s) de $REPO movidos de \"$DE\" para \"$PARA\"."
