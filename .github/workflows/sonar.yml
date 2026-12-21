@@ -1,0 +1,59 @@
+name: SonarQube
+
+on:
+  workflow_call:
+    inputs:
+      organizacao:
+        type: string
+        default: resenhacorp
+      argumentos:
+        type: string
+        default: ""
+    secrets:
+      SONAR_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  analise:
+    name: Quality gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Conferir se há código para analisar
+        id: projeto
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if ! git ls-files | grep -Eq '\.(go|ts|tsx|js|jsx|tf)$'; then
+            echo "::notice::Sem código: nada a analisar."
+            exit 0
+          fi
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::error::Falta o segredo SONAR_TOKEN da organização."
+            exit 1
+          fi
+          echo "existe=true" >> "$GITHUB_OUTPUT"
+      - name: Baixar a cobertura
+        if: steps.projeto.outputs.existe == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: cobertura
+      - name: Analisar e esperar o quality gate
+        if: steps.projeto.outputs.existe == 'true'
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.organization=${{ inputs.organizacao }}
+            -Dsonar.projectKey=${{ github.repository_owner }}_${{ github.event.repository.name }}
+            -Dsonar.qualitygate.wait=true
+            ${{ inputs.argumentos }}

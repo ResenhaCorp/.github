@@ -1,0 +1,73 @@
+name: pnpm
+
+on:
+  workflow_call:
+    inputs:
+      versao-node:
+        type: string
+        default: "24"
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint e tipos
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Conferir se há projeto pnpm
+        id: projeto
+        run: |
+          if [ -f package.json ]; then echo "existe=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Sem package.json: nada a conferir."; fi
+      - name: Instalar o Node
+        if: steps.projeto.outputs.existe == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.versao-node }}
+      - name: Instalar as dependências
+        if: steps.projeto.outputs.existe == 'true'
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+      - name: Rodar o Biome
+        if: steps.projeto.outputs.existe == 'true'
+        run: pnpm exec biome ci .
+      - name: Conferir os tipos
+        if: steps.projeto.outputs.existe == 'true'
+        run: pnpm -r --if-present run typecheck
+
+  testes:
+    name: Testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Conferir se há projeto pnpm
+        id: projeto
+        run: |
+          if [ -f package.json ]; then echo "existe=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Sem package.json: nada a testar."; fi
+      - name: Instalar o Node
+        if: steps.projeto.outputs.existe == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.versao-node }}
+      - name: Instalar as dependências
+        if: steps.projeto.outputs.existe == 'true'
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+      - name: Rodar os testes com cobertura
+        if: steps.projeto.outputs.existe == 'true'
+        run: pnpm -r --if-present run test:coverage
+      - name: Guardar a cobertura
+        if: steps.projeto.outputs.existe == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cobertura
+          path: "**/coverage/lcov.info"
+          if-no-files-found: ignore
+          retention-days: 1

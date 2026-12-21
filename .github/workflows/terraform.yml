@@ -1,0 +1,60 @@
+name: Terraform
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint e segurança
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TFLINT_VERSAO: 0.66.0
+      TFLINT_SHA256: 22be11cadc25cd02401e94c0ccc91aa63467debb8485c2a755d98f4c0a9d1e2e
+      TRIVY_VERSAO: 0.77.0
+      TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Conferir se há código Terraform
+        id: projeto
+        run: |
+          if find . -name '*.tf' -not -path './.terraform/*' | grep -q .; then echo "existe=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Sem arquivos .tf: nada a conferir."; fi
+      - name: Instalar o Terraform
+        if: steps.projeto.outputs.existe == 'true'
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      - name: Instalar o tflint e o trivy
+        if: steps.projeto.outputs.existe == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v$TFLINT_VERSAO" -R terraform-linters/tflint -p tflint_linux_amd64.zip -O tflint.zip
+          echo "$TFLINT_SHA256  tflint.zip" | sha256sum -c -
+          unzip -q tflint.zip -d "$RUNNER_TEMP"
+          gh release download "v$TRIVY_VERSAO" -R aquasecurity/trivy -p "trivy_${TRIVY_VERSAO}_Linux-64bit.tar.gz" -O trivy.tar.gz
+          echo "$TRIVY_SHA256  trivy.tar.gz" | sha256sum -c -
+          tar -xzf trivy.tar.gz -C "$RUNNER_TEMP" trivy
+      - name: Conferir a formatação
+        if: steps.projeto.outputs.existe == 'true'
+        run: terraform fmt -check -recursive
+      - name: Validar cada módulo
+        if: steps.projeto.outputs.existe == 'true'
+        run: |
+          for dir in $(find . -name '*.tf' -not -path '*/.terraform/*' -exec dirname {} \; | sort -u); do
+            echo "::group::$dir"
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+            echo "::endgroup::"
+          done
+      - name: Rodar o tflint
+        if: steps.projeto.outputs.existe == 'true'
+        run: |
+          "$RUNNER_TEMP/tflint" --init
+          "$RUNNER_TEMP/tflint" --recursive
+      - name: Rodar o trivy
+        if: steps.projeto.outputs.existe == 'true'
+        run: |
+          "$RUNNER_TEMP/trivy" config --exit-code 1 --severity HIGH,CRITICAL .
