@@ -50,6 +50,16 @@ Tipos aceitos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build`
 - O SonarQube exige 80% de cobertura no código novo.
 - O print de referência do Playwright é gerado só no CI.
 
+## Antes de abrir o PR
+
+1. Rode o `check` do repositório, que faz o mesmo que o CI: `pnpm check` no `frontend` e no
+   `mobile`, `make check` no `backend`.
+2. Mudou tela? Rode também os testes de tela (`pnpm exec playwright test` ou
+   `maestro test .maestro/`) e ponha no PR os prints de antes e depois, no desktop e no
+   celular.
+3. O lefthook roda sozinho: formatação e gitleaks no commit, padrão da mensagem no commit e o
+   `check` inteiro no push. Não desligue nem pule os hooks.
+
 ## Checks obrigatórios
 
 Título do PR, segredos (gitleaks), dependências, lint, build, testes e o quality gate do
