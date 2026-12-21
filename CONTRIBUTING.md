@@ -1,0 +1,60 @@
+# Como contribuir
+
+Vale para todos os repositórios da ResenhaCorp: `backend`, `frontend`, `mobile` e `infra`.
+
+## Fluxo
+
+1. Pegue um card no [Kanban](https://github.com/orgs/ResenhaCorp/projects/4) e mova para
+   **Fazendo**.
+2. Crie uma branch curta a partir da `develop`, com o tipo e um resumo:
+   `feat/palpite-pontos`, `fix/media-notas`.
+3. Abra o PR para a `develop`, com `Closes #<número>` na descrição. O card vai para
+   **Em revisão**.
+4. Com os checks verdes e a aprovação, faça o merge. O card vai para **Na develop**.
+5. A `develop` sobe para a `main` por um PR de promoção, e os cards vão para **Feito**.
+   Uma tag na `main` faz o deploy em produção.
+
+Ninguém faz push direto na `develop` nem na `main`.
+
+## Commits e títulos de PR
+
+Conventional Commits, em português e no infinitivo:
+
+```
+feat(palpite): calcular pontos do placar exato
+fix(notas): arredondar a média em décimos
+```
+
+Tipos aceitos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build`, `perf`,
+`style`, `revert`. O check **Título do PR** confere o título.
+
+## Revisão
+
+- Todo PR precisa de **1 aprovação** de outra pessoa.
+- PR que mexe em `datasets/` ou `modelo/`, ou que muda um `esperado.json`, precisa de
+  **2 aprovações** e da label `datasets`.
+- Agente de IA não aprova PR, nem o próprio nem o dos outros.
+
+## Testes
+
+| Stack | Unitário | Tela |
+| --- | --- | --- |
+| Go | `testing` + `testify/require`, ao lado do código | — |
+| Web e painel | Vitest, em `__tests__/` | Playwright, em `e2e/` |
+| App | Jest com `jest-expo`, em `__tests__/` | Maestro, em `.maestro/` |
+
+- O nome do teste vem em português e descreve a regra:
+  `it('calcula 3 pontos quando acerta o placar')`.
+- O SonarQube exige 80% de cobertura no código novo.
+- O print de referência do Playwright é gerado só no CI.
+
+## Checks obrigatórios
+
+Título do PR, segredos (gitleaks), dependências, lint, build, testes e o quality gate do
+SonarQube. No `frontend` também roda o Playwright, quando o PR mexe em tela. O PR deve ficar
+verde em até 10 minutos.
+
+## Segredos
+
+Nenhum valor secreto entra em repositório. Segredo vai no GitHub Actions ou no AWS Secrets
+Manager. A varredura bloqueia o push que tiver um.
