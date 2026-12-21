@@ -12,6 +12,9 @@ no ADR 0075 do projeto.
 | `playwright.yml` | Mexe em tela?, Telas (Chromium e WebKit) | frontend |
 | `terraform.yml` | Lint e segurança (fmt, validate, tflint, trivy) | infra |
 | `sonar.yml` | Quality gate do SonarQube Cloud | todos |
+| `deploy-compose.yml` | Imagem ARM no GHCR e deploy por SSH no Cloudflare Tunnel (`docker compose`) | backend |
+| `deploy-pages.yml` | Build e publicação no Cloudflare Pages | frontend (web e painel) |
+| `deploy-eas.yml` | EAS Update em homologação, EAS Build em produção | mobile |
 
 Cada repositório chama os seus em `.github/workflows/ci.yml`:
 
@@ -33,3 +36,21 @@ jobs:
 - **SonarQube:** o segredo `SONAR_TOKEN` na organização.
 
 Enquanto o repositório não tem o arquivo do projeto, o job avisa e passa.
+
+## Deploy (ADR 0077)
+
+Merge na `develop` publica em `homologacao`; tag `v*` num commit da `main` publica em
+`producao`, com aprovação no ambiente.
+
+Segredos em cada ambiente do GitHub:
+
+| Segredo | Usado por |
+| --- | --- |
+| `DEPLOY_SSH_HOST`, `DEPLOY_SSH_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_SSH_KNOWN_HOSTS` | backend |
+| `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (token de serviço do Cloudflare Access) | backend |
+| `APP_*`: cada um vira o arquivo `secrets/<nome em minúsculo>` do Compose | backend |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | frontend |
+| `EXPO_TOKEN` | mobile |
+
+O backend precisa de `Dockerfile` e `deploy/compose.yml`, com a imagem em `${IMAGEM}`. O app
+precisa de `eas.json` com o perfil `producao` e o canal `homologacao`.

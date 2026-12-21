@@ -1,0 +1,117 @@
+name: Deploy no Compose
+
+on:
+  workflow_call:
+    inputs:
+      ambiente:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-${{ github.repository }}-${{ inputs.ambiente }}
+  cancel-in-progress: false
+
+jobs:
+  imagem:
+    name: Imagem
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    outputs:
+      existe: ${{ steps.projeto.outputs.existe }}
+      imagem: ${{ steps.nome.outputs.imagem }}
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Conferir se há o que publicar
+        id: projeto
+        run: |
+          if [ -f Dockerfile ] && [ -f deploy/compose.yml ]; then echo "existe=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Sem Dockerfile ou deploy/compose.yml: nada a publicar."; fi
+      - name: Conferir que a tag está na main
+        if: steps.projeto.outputs.existe == 'true' && inputs.ambiente == 'producao'
+        run: |
+          git fetch -q origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::A tag não aponta para um commit da main."; exit 1; }
+      - name: Definir o nome da imagem
+        id: nome
+        if: steps.projeto.outputs.existe == 'true'
+        run: echo "imagem=ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - name: Montar e publicar a imagem ARM
+        if: steps.projeto.outputs.existe == 'true'
+        env:
+          IMAGEM: ${{ steps.nome.outputs.imagem }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t "$IMAGEM" .
+          docker push "$IMAGEM"
+
+  deploy:
+    name: Deploy
+    needs: imagem
+    if: needs.imagem.outputs.existe == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.ambiente }}
+    env:
+      CLOUDFLARED_VERSAO: 2026.12.2
+      CLOUDFLARED_SHA256: 758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2
+      PASTA: /srv/resenha/${{ inputs.ambiente }}
+      PROJETO: resenha-${{ inputs.ambiente }}
+      TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Instalar o cloudflared
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$CLOUDFLARED_VERSAO" -R cloudflare/cloudflared -p cloudflared-linux-amd64 -O cloudflared
+          echo "$CLOUDFLARED_SHA256  cloudflared" | sha256sum -c -
+          sudo install -m 755 cloudflared /usr/local/bin/cloudflared
+      - name: Configurar o SSH pelo Cloudflare Tunnel
+        env:
+          CHAVE: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOSTS_CONHECIDOS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          USUARIO: ${{ secrets.DEPLOY_SSH_USER }}
+        run: |
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$CHAVE" > "$HOME/.ssh/deploy"
+          chmod 600 "$HOME/.ssh/deploy"
+          printf '%s\n' "$HOSTS_CONHECIDOS" > "$HOME/.ssh/known_hosts"
+          {
+            echo "Host alvo"
+            echo "  HostName $HOST"
+            echo "  User $USUARIO"
+            echo "  IdentityFile $HOME/.ssh/deploy"
+            echo "  ProxyCommand cloudflared access ssh --hostname %h"
+          } > "$HOME/.ssh/config"
+      - name: Enviar o compose e os segredos
+        env:
+          SEGREDOS: ${{ toJSON(secrets) }}
+        run: |
+          segredos="$RUNNER_TEMP/segredos"
+          install -d -m 700 "$segredos"
+          jq -r 'to_entries[] | select(.key | startswith("APP_")) | .key' <<< "$SEGREDOS" | while read -r chave; do
+            nome=$(printf '%s' "${chave#APP_}" | tr '[:upper:]' '[:lower:]')
+            jq -j --arg k "$chave" '.[$k]' <<< "$SEGREDOS" > "$segredos/$nome"
+            chmod 600 "$segredos/$nome"
+          done
+          ssh alvo "install -d -m 700 '$PASTA' '$PASTA/secrets'"
+          scp deploy/compose.yml "alvo:$PASTA/compose.yml"
+          tar -C "$segredos" -cf - . | ssh alvo "umask 077; tar -xf - -C '$PASTA/secrets'"
+      - name: Subir a versão nova
+        env:
+          IMAGEM: ${{ needs.imagem.outputs.imagem }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | ssh alvo "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
+          ssh alvo "cd '$PASTA' && export IMAGEM='$IMAGEM' && docker compose -p '$PROJETO' pull && docker compose -p '$PROJETO' up -d --remove-orphans && docker compose -p '$PROJETO' ps"
+          ssh alvo "docker logout ghcr.io"
