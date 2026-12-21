@@ -39,6 +39,31 @@ jobs:
         if: steps.projeto.outputs.existe == 'true'
         run: pnpm -r --if-present run typecheck
 
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Conferir se há projeto pnpm
+        id: projeto
+        run: |
+          if [ -f package.json ]; then echo "existe=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Sem package.json: nada a compilar."; fi
+      - name: Instalar o Node
+        if: steps.projeto.outputs.existe == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.versao-node }}
+      - name: Instalar as dependências
+        if: steps.projeto.outputs.existe == 'true'
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+      - name: Compilar
+        if: steps.projeto.outputs.existe == 'true'
+        run: pnpm -r --if-present run build
+
   testes:
     name: Testes
     runs-on: ubuntu-latest

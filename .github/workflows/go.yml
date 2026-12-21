@@ -43,6 +43,29 @@ jobs:
         run: |
           "$RUNNER_TEMP/golangci-lint" run ./...
 
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Conferir se há código Go
+        id: projeto
+        run: |
+          if [ -f go.mod ]; then echo "existe=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Sem go.mod: nada a compilar."; fi
+      - name: Instalar o Go
+        if: steps.projeto.outputs.existe == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ inputs.versao-go }}
+      - name: Compilar
+        if: steps.projeto.outputs.existe == 'true'
+        run: go build ./...
+      - name: Montar a imagem sem publicar
+        if: steps.projeto.outputs.existe == 'true' && hashFiles('Dockerfile') != ''
+        run: docker build -t "${{ github.event.repository.name }}:ci" .
+
   testes:
     name: Testes
     runs-on: ubuntu-latest
