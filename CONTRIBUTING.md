@@ -10,9 +10,11 @@ Vale para todos os repositórios da ResenhaCorp: `backend`, `frontend`, `mobile`
    `feat/palpite-pontos`, `fix/media-notas`.
 3. Abra o PR para a `develop`, com `Closes #<número>` na descrição. O card vai para
    **Em revisão**.
-4. Com os checks verdes e a aprovação, faça o merge. O card vai para **Na develop**.
-5. A `develop` sobe para a `main` por um PR de promoção, e os cards vão para **Feito**.
-   Uma tag na `main` faz o deploy em produção.
+4. Com os checks verdes e a aprovação, faça o merge por **squash**: o título do PR vira o
+   commit na `develop`. O card vai para **Na develop**.
+5. A `develop` sobe para a `main` por um PR de promoção, com **merge commit** (squash
+   separaria as duas branches). Os cards vão para **Feito**. Uma tag na `main` faz o deploy em
+   produção.
 
 Ninguém faz push direto na `develop` nem na `main`.
 
