@@ -1,5 +1,6 @@
 name: Bug
 description: Algo não funciona como deveria
+projects: ["ResenhaCorp/4"]
 labels: [bug]
 body:
   - type: textarea

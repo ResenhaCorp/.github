@@ -1,5 +1,6 @@
 name: Tarefa
 description: Funcionalidade nova ou melhoria
+projects: ["ResenhaCorp/4"]
 body:
   - type: textarea
     id: o-que
