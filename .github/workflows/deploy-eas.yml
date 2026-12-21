@@ -1,0 +1,61 @@
+name: Deploy no EAS
+
+on:
+  workflow_call:
+    inputs:
+      ambiente:
+        type: string
+        required: true
+      versao-node:
+        type: string
+        default: "24"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.repository }}-${{ inputs.ambiente }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.ambiente }}
+    env:
+      EAS_VERSAO: 28.5.0
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Conferir se há app Expo
+        id: projeto
+        run: |
+          if [ -f eas.json ]; then echo "existe=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Sem eas.json: nada a publicar."; fi
+      - name: Conferir que a tag está na main
+        if: steps.projeto.outputs.existe == 'true' && inputs.ambiente == 'producao'
+        run: |
+          git fetch -q origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::A tag não aponta para um commit da main."; exit 1; }
+      - name: Instalar o Node
+        if: steps.projeto.outputs.existe == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.versao-node }}
+      - name: Instalar as dependências
+        if: steps.projeto.outputs.existe == 'true'
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+      - name: Publicar a atualização em homologação
+        if: steps.projeto.outputs.existe == 'true' && inputs.ambiente == 'homologacao'
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: pnpm dlx "eas-cli@$EAS_VERSAO" update --channel homologacao --auto --non-interactive
+      - name: Gerar o build de produção
+        if: steps.projeto.outputs.existe == 'true' && inputs.ambiente == 'producao'
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: pnpm dlx "eas-cli@$EAS_VERSAO" build --platform all --profile producao --non-interactive --no-wait
