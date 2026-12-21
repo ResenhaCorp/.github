@@ -1,0 +1,71 @@
+name: Playwright
+
+on:
+  workflow_call:
+    inputs:
+      caminhos-de-tela:
+        type: string
+        default: '^(apps/|packages/|e2e/|pnpm-lock\.yaml$|playwright\.config\.ts$)'
+      versao-node:
+        type: string
+        default: "24"
+
+permissions:
+  contents: read
+
+jobs:
+  filtro:
+    name: Mexe em tela?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mexe: ${{ steps.diff.outputs.mexe }}
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Comparar com a base do PR
+        id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          CAMINHOS: ${{ inputs.caminhos-de-tela }}
+        run: |
+          if [ ! -f playwright.config.ts ]; then
+            echo "::notice::Sem playwright.config.ts: nada a testar."
+            exit 0
+          fi
+          if [ -z "$BASE" ] || git diff --name-only "$BASE...HEAD" | grep -Eq "$CAMINHOS"; then
+            echo "mexe=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::O PR não mexe em tela."
+          fi
+
+  telas:
+    name: Telas
+    needs: filtro
+    if: needs.filtro.outputs.mexe == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Instalar o Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.versao-node }}
+      - name: Instalar as dependências
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+      - name: Instalar os navegadores
+        run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Rodar os testes de tela
+        run: pnpm exec playwright test
+      - name: Guardar o relatório
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: relatorio-playwright
+          path: playwright-report/
+          retention-days: 7

@@ -1,0 +1,95 @@
+name: Go
+
+on:
+  workflow_call:
+    inputs:
+      versao-go:
+        type: string
+        default: stable
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GOLANGCI_VERSAO: 2.16.0
+      GOLANGCI_SHA256: 9bb2f6f4a1d527a30f4dbf185efcb6435e86578f3bef62eb0a476467ca15e758
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Conferir se há código Go
+        id: projeto
+        run: |
+          if [ -f go.mod ]; then echo "existe=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Sem go.mod: nada a conferir."; fi
+      - name: Instalar o Go
+        if: steps.projeto.outputs.existe == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ inputs.versao-go }}
+      - name: Instalar o golangci-lint
+        if: steps.projeto.outputs.existe == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v$GOLANGCI_VERSAO" -R golangci/golangci-lint -p "golangci-lint-${GOLANGCI_VERSAO}-linux-amd64.tar.gz" -O golangci.tar.gz
+          echo "$GOLANGCI_SHA256  golangci.tar.gz" | sha256sum -c -
+          tar -xzf golangci.tar.gz -C "$RUNNER_TEMP" --strip-components=1 "golangci-lint-${GOLANGCI_VERSAO}-linux-amd64/golangci-lint"
+      - name: Rodar o lint
+        if: steps.projeto.outputs.existe == 'true'
+        run: |
+          "$RUNNER_TEMP/golangci-lint" run ./...
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Conferir se há código Go
+        id: projeto
+        run: |
+          if [ -f go.mod ]; then echo "existe=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Sem go.mod: nada a compilar."; fi
+      - name: Instalar o Go
+        if: steps.projeto.outputs.existe == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ inputs.versao-go }}
+      - name: Compilar
+        if: steps.projeto.outputs.existe == 'true'
+        run: go build ./...
+      - name: Montar a imagem sem publicar
+        if: steps.projeto.outputs.existe == 'true' && hashFiles('Dockerfile') != ''
+        run: docker build -t "${{ github.event.repository.name }}:ci" .
+
+  testes:
+    name: Testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Conferir se há código Go
+        id: projeto
+        run: |
+          if [ -f go.mod ]; then echo "existe=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Sem go.mod: nada a testar."; fi
+      - name: Instalar o Go
+        if: steps.projeto.outputs.existe == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ inputs.versao-go }}
+      - name: Rodar os testes com cobertura
+        if: steps.projeto.outputs.existe == 'true'
+        run: |
+          go test -race -coverprofile=coverage.out ./...
+      - name: Guardar a cobertura
+        if: steps.projeto.outputs.existe == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cobertura
+          path: coverage.out
+          retention-days: 1
