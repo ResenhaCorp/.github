@@ -7,11 +7,12 @@ no ADR 0075 do projeto.
 
 | Workflow | Jobs | Usado por |
 | --- | --- | --- |
-| `go.yml` | Lint (golangci-lint), Build (`go build` e imagem Docker sem publicar), Testes (`go test -race` com cobertura) | backend |
-| `pnpm.yml` | Lint e tipos (Biome, `typecheck`), Build (`build`), Testes (`test:coverage`) | frontend, mobile |
-| `playwright.yml` | Mexe em tela?, Telas (Chromium e WebKit) | frontend |
-| `terraform.yml` | Lint e segurança (fmt, validate, tflint, trivy) | infra |
-| `sonar.yml` | Quality gate do SonarQube Cloud | todos |
+| `pr.yml` | Conferindo o título (Conventional Commits), Procurando segredos (gitleaks), Revisando dependências | todos |
+| `go.yml` | Checando o código (golangci-lint), Compilando (`go build` e imagem Docker sem publicar), Testando (`go test -race` com cobertura) | backend |
+| `pnpm.yml` | Checando o código (Biome, `typecheck`), Compilando (`build`), Testando (`test:coverage`) | frontend, mobile |
+| `playwright.yml` | Procurando mudanças de tela, Testando as telas (Chromium e WebKit) | frontend |
+| `terraform.yml` | Checando o código e a segurança (fmt, validate, tflint, trivy) | infra |
+| `sonar.yml` | Analisando a qualidade (quality gate do SonarQube Cloud) | todos |
 | `prints-playwright.yml` | Gera os prints de referência no Linux e entrega como artifact | frontend (etiqueta `atualizar-prints` no PR) |
 | `deploy-compose.yml` | Imagem ARM no GHCR e deploy por SSH no Cloudflare Tunnel (`docker compose`) | backend |
 | `deploy-pages.yml` | Build e publicação no Cloudflare Pages | frontend (web e painel) |
