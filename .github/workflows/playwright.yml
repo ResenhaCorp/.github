@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   filtro:
-    name: Mexe em tela?
+    name: Procurando mudanças de tela
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -42,7 +42,7 @@ jobs:
           fi
 
   telas:
-    name: Telas
+    name: Testando as telas
     needs: filtro
     if: needs.filtro.outputs.mexe == 'true'
     runs-on: ubuntu-latest

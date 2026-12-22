@@ -1,0 +1,13 @@
+name: PR
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  pr:
+    name: PR
+    uses: ./.github/workflows/pr.yml

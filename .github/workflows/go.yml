@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   lint:
-    name: Lint
+    name: Checando o código
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -44,7 +44,7 @@ jobs:
           "$RUNNER_TEMP/golangci-lint" run ./...
 
   build:
-    name: Build
+    name: Compilando
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -67,7 +67,7 @@ jobs:
         run: docker build -t "${{ github.event.repository.name }}:ci" .
 
   testes:
-    name: Testes
+    name: Testando
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
