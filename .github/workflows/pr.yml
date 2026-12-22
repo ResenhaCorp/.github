@@ -1,15 +1,14 @@
 name: PR
 
 on:
-  pull_request:
-    types: [opened, edited, synchronize, reopened]
+  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
   titulo:
-    name: Título do PR
+    name: Conferindo o título
     runs-on: ubuntu-latest
     steps:
       - name: Conferir Conventional Commits
@@ -22,7 +21,7 @@ jobs:
           fi
 
   segredos:
-    name: Segredos
+    name: Procurando segredos
     runs-on: ubuntu-latest
     env:
       GITLEAKS_VERSAO: 8.30.1
@@ -46,7 +45,7 @@ jobs:
           "$RUNNER_TEMP/gitleaks" git --log-opts="$BASE..HEAD" --redact -v .
 
   dependencias:
-    name: Dependências
+    name: Revisando dependências
     runs-on: ubuntu-latest
     steps:
       - name: Baixar o código

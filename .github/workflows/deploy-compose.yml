@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   imagem:
-    name: Imagem
+    name: Montando a imagem
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     outputs:
@@ -52,7 +52,7 @@ jobs:
           docker push "$IMAGEM"
 
   deploy:
-    name: Deploy
+    name: Publicando no servidor
     needs: imagem
     if: needs.imagem.outputs.existe == 'true'
     runs-on: ubuntu-latest

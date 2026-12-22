@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   cards:
-    name: Mover cards para Feito
+    name: Movendo cards para Feito
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

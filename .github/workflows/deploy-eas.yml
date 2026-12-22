@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy
+    name: Publicando no EAS
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: ${{ inputs.ambiente }}

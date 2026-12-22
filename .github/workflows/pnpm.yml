@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   lint:
-    name: Lint e tipos
+    name: Checando o código
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -40,7 +40,7 @@ jobs:
         run: pnpm -r --if-present run typecheck
 
   build:
-    name: Build
+    name: Compilando
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -65,7 +65,7 @@ jobs:
         run: pnpm -r --if-present run build
 
   testes:
-    name: Testes
+    name: Testando
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

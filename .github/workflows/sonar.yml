@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   analise:
-    name: Quality gate
+    name: Analisando a qualidade
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
