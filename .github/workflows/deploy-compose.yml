@@ -63,6 +63,7 @@ jobs:
       CLOUDFLARED_SHA256: 758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2
       PASTA: /srv/resenha/${{ inputs.ambiente }}
       PROJETO: resenha-${{ inputs.ambiente }}
+      AMBIENTE: ${{ inputs.ambiente }}
       TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
       TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
     steps:
@@ -106,6 +107,7 @@ jobs:
           done
           ssh alvo "install -d -m 700 '$PASTA' '$PASTA/secrets'"
           scp deploy/compose.yml "alvo:$PASTA/compose.yml"
+          scp "deploy/$AMBIENTE.vars" "alvo:$PASTA/compose.vars"
           tar -C "$segredos" -cf - . | ssh alvo "umask 077; tar -xf - -C '$PASTA/secrets'"
       - name: Subir a versão nova
         env:
@@ -113,5 +115,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           printf '%s' "$GH_TOKEN" | ssh alvo "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
-          ssh alvo "cd '$PASTA' && export IMAGEM='$IMAGEM' && docker compose -p '$PROJETO' pull && docker compose -p '$PROJETO' up -d --remove-orphans && docker compose -p '$PROJETO' ps"
+          ssh alvo "cd '$PASTA' && export IMAGEM='$IMAGEM' && docker compose -p '$PROJETO' --env-file compose.vars pull && docker compose -p '$PROJETO' --env-file compose.vars up -d --remove-orphans && docker compose -p '$PROJETO' --env-file compose.vars ps"
           ssh alvo "docker logout ghcr.io"
