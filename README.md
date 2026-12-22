@@ -12,6 +12,7 @@ no ADR 0075 do projeto.
 | `playwright.yml` | Mexe em tela?, Telas (Chromium e WebKit) | frontend |
 | `terraform.yml` | Lint e segurança (fmt, validate, tflint, trivy) | infra |
 | `sonar.yml` | Quality gate do SonarQube Cloud | todos |
+| `prints-playwright.yml` | Gera os prints de referência no Linux e entrega como artifact | frontend (etiqueta `atualizar-prints` no PR) |
 | `deploy-compose.yml` | Imagem ARM no GHCR e deploy por SSH no Cloudflare Tunnel (`docker compose`) | backend |
 | `deploy-pages.yml` | Build e publicação no Cloudflare Pages | frontend (web e painel) |
 | `deploy-eas.yml` | EAS Update em homologação, EAS Build em produção | mobile |
