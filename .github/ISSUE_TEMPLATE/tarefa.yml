@@ -3,9 +3,10 @@ description: Funcionalidade nova ou melhoria
 projects: ["ResenhaCorp/4"]
 body:
   - type: textarea
-    id: o-que
+    id: o-que-resolve
     attributes:
-      label: O que fazer
+      label: O que resolve
+      description: O problema, como a solução funciona por cima e o que muda para quem usa. Se não der para escrever sem enrolar, o escopo ainda não está claro.
     validations:
       required: true
   - type: input
@@ -14,9 +15,21 @@ body:
       label: ADRs relacionados
       placeholder: "0074, 0075"
   - type: textarea
-    id: pronto
+    id: criterios
     attributes:
-      label: Critério de pronto
+      label: Critérios de teste
+      description: Um por linha, no formato do teste e com valor concreto. Viram os testes do PR.
+      placeholder: |
+        - recusa nota 0 com 400 "Nota inválida"
+        - aceita nota 3,5 e salva a Resenha
+        - recusa a segunda Resenha da mesma Partida com 409
+    validations:
+      required: true
+  - type: textarea
+    id: atencao
+    attributes:
+      label: Pontos de atenção
+      description: Segurança e dado pessoal, migration, rollback, quem mais usa o que muda. "Mudança só aditiva, sem rollback" também vale; vazio não.
     validations:
       required: true
   - type: dropdown
