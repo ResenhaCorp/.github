@@ -28,7 +28,7 @@ fix(notas): arredondar a média em décimos
 ```
 
 Tipos aceitos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build`, `perf`,
-`style`, `revert`. O check **Título do PR** confere o título.
+`style`, `revert`. O check **PR / Conferindo o título** confere o título.
 
 ## Revisão
 
@@ -62,8 +62,9 @@ Tipos aceitos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build`
 
 ## Checks obrigatórios
 
-Título do PR, segredos (gitleaks), dependências, lint, build, testes e o quality gate do
-SonarQube. No `frontend` também roda o Playwright, quando o PR mexe em tela. O PR deve ficar
+Os checks seguem o padrão `Grupo / ação`: `PR / Conferindo o título`, `PR / Procurando segredos`,
+`PR / Revisando dependências`, `Checando o código`, `Compilando` e `Testando` da stack, e
+`Sonar / Analisando a qualidade`. No `frontend` também roda o Playwright, quando o PR mexe em tela. O PR deve ficar
 verde em até 10 minutos.
 
 ## Segredos
