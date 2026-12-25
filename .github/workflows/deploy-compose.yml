@@ -104,12 +104,12 @@ jobs:
           jq -r 'to_entries[] | select(.key | startswith("APP_")) | .key' <<< "$SEGREDOS" | while read -r chave; do
             nome=$(printf '%s' "${chave#APP_}" | tr '[:upper:]' '[:lower:]')
             jq -j --arg k "$chave" '.[$k]' <<< "$SEGREDOS" > "$segredos/$nome"
-            chmod 600 "$segredos/$nome"
+            chmod 644 "$segredos/$nome"
           done
           ssh alvo "install -d -m 700 '$PASTA' '$PASTA/secrets'"
           scp deploy/compose.yml "alvo:$PASTA/compose.yml"
           scp "deploy/$AMBIENTE.vars" "alvo:$PASTA/compose.vars"
-          tar -C "$segredos" -cf - . | ssh alvo "umask 077; tar -xf - -C '$PASTA/secrets'"
+          tar -C "$segredos" -cf - . | ssh alvo "umask 077; tar -xpf - -C '$PASTA/secrets'"
       - name: Subir a versão nova
         env:
           IMAGEM: ${{ needs.imagem.outputs.imagem }}
