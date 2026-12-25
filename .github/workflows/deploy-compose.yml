@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     outputs:
-      existe: ${{ steps.projeto.outputs.existe }}
+      publicar: ${{ steps.projeto.outputs.publicar }}
       imagem: ${{ steps.nome.outputs.imagem }}
     steps:
       - name: Baixar o código
@@ -31,18 +31,19 @@ jobs:
       - name: Conferir se há o que publicar
         id: projeto
         run: |
-          if [ -f Dockerfile ] && [ -f deploy/compose.yml ]; then echo "existe=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Sem Dockerfile ou deploy/compose.yml: nada a publicar."; fi
+          if [ -f deploy/compose.yml ]; then echo "publicar=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Sem deploy/compose.yml: nada a publicar."; fi
+          if [ -f deploy/compose.yml ] && [ -f Dockerfile ]; then echo "montar=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Sem Dockerfile: nenhuma imagem a montar."; fi
       - name: Conferir que a tag está na main
-        if: steps.projeto.outputs.existe == 'true' && inputs.ambiente == 'producao'
+        if: steps.projeto.outputs.publicar == 'true' && inputs.ambiente == 'producao'
         run: |
           git fetch -q origin main
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::A tag não aponta para um commit da main."; exit 1; }
       - name: Definir o nome da imagem
         id: nome
-        if: steps.projeto.outputs.existe == 'true'
+        if: steps.projeto.outputs.montar == 'true'
         run: echo "imagem=ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
       - name: Montar e publicar a imagem ARM
-        if: steps.projeto.outputs.existe == 'true'
+        if: steps.projeto.outputs.montar == 'true'
         env:
           IMAGEM: ${{ steps.nome.outputs.imagem }}
           GH_TOKEN: ${{ github.token }}
@@ -54,7 +55,7 @@ jobs:
   deploy:
     name: Publicando no servidor
     needs: imagem
-    if: needs.imagem.outputs.existe == 'true'
+    if: needs.imagem.outputs.publicar == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: ${{ inputs.ambiente }}
@@ -115,5 +116,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           printf '%s' "$GH_TOKEN" | ssh alvo "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
-          ssh alvo "cd '$PASTA' && export IMAGEM='$IMAGEM' && docker compose -p '$PROJETO' --env-file compose.vars pull && docker compose -p '$PROJETO' --env-file compose.vars up -d --remove-orphans && docker compose -p '$PROJETO' --env-file compose.vars ps"
+          ssh alvo "cd '$PASTA' && export IMAGEM='$IMAGEM' && docker compose -p '$PROJETO' --env-file compose.vars pull && docker compose -p '$PROJETO' --env-file compose.vars up -d --wait --wait-timeout 120 --remove-orphans && docker compose -p '$PROJETO' --env-file compose.vars ps"
           ssh alvo "docker logout ghcr.io"
