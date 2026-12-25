@@ -43,7 +43,7 @@ Tipos aceitos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build`
 | --- | --- | --- |
 | Go | `testing` + `testify/require`, ao lado do código | — |
 | Web e painel | Vitest, em `__tests__/` | Playwright, em `e2e/` |
-| App | Jest com `jest-expo`, em `__tests__/` | Maestro, em `.maestro/` |
+| App | Jest com `jest-expo`, em `__tests__/` | Conferida no emulador ou simulador, com prints no PR |
 
 - O nome do teste vem em português e descreve a regra:
   `it('calcula 3 pontos quando acerta o placar')`.
@@ -54,9 +54,9 @@ Tipos aceitos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build`
 
 1. Rode o `check` do repositório, que faz o mesmo que o CI: `pnpm check` no `frontend` e no
    `mobile`, `make check` no `backend`.
-2. Mudou tela? Rode também os testes de tela (`pnpm exec playwright test` ou
-   `maestro test .maestro/`) e ponha no PR os prints de antes e depois, no desktop e no
-   celular.
+2. Mudou tela? No `frontend`, rode também os testes de tela (`pnpm exec playwright test`). No
+   `mobile`, confira no emulador ou simulador. Ponha no PR os prints de antes e depois, no
+   desktop e no celular.
 3. O lefthook roda sozinho: formatação e gitleaks no commit, padrão da mensagem no commit e o
    `check` inteiro no push. Não desligue nem pule os hooks.
 
